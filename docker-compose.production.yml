@@ -1,4 +1,3 @@
-version: "3"
 services:
   club_app: &app
     image: ghcr.io/glader/mnogosdelal.club:${GITHUB_SHA}
