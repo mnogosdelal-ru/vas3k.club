@@ -173,10 +173,13 @@ LANDING_CACHE_TIMEOUT = 60 * 60 * 24
 
 EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
 EMAIL_HOST = os.getenv("EMAIL_HOST", "email-smtp.eu-central-1.amazonaws.com")
-EMAIL_PORT = os.getenv("EMAIL_PORT", 587)
+EMAIL_PORT = int(os.getenv("EMAIL_PORT", 587))
 EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER")
 EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD")
-EMAIL_USE_TLS = True
+EMAIL_USE_SSL = EMAIL_PORT in (465, 2465)
+EMAIL_USE_TLS = not EMAIL_USE_SSL
+EMAIL_TIMEOUT = 15
+EMAIL_TASK_TIMEOUT = 75
 DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "Джедайский Клуб <club@mnogosdelal.ru>")
 
 # App

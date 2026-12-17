@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
 from django.views.decorators.http import require_POST
@@ -26,7 +27,7 @@ def api_gift_days(request, days, user_slug):
         deduct_from_original_user=True,
     )
 
-    async_task(send_invite_renewed_email, request.me, to_user)
+    async_task(send_invite_renewed_email, request.me, to_user, timeout=settings.EMAIL_TASK_TIMEOUT)
 
     return JsonResponse({
         "status": "success",

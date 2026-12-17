@@ -32,7 +32,8 @@ def request_delete_account(request):
     async_task(
         send_delete_account_request_email,
         user=request.me,
-        code=code
+        code=code,
+        timeout=settings.EMAIL_TASK_TIMEOUT,
     )
 
     return render(request, "users/messages/delete_account_requested.html", {"user": request.me})
@@ -65,6 +66,7 @@ def confirm_delete_account(request):
     async_task(
         send_delete_account_confirm_email,
         user=request.me,
+        timeout=settings.EMAIL_TASK_TIMEOUT,
     )
 
     # notify admins

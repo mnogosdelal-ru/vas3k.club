@@ -32,9 +32,9 @@ def club_subscription_activator(product, payment, user):
 
     # notify the user
     if user.moderation_status == User.MODERATION_STATUS_INTRO:
-        async_task(send_registration_email, user)
+        async_task(send_registration_email, user, timeout=settings.EMAIL_TASK_TIMEOUT)
     else:
-        async_task(send_renewal_email, user)
+        async_task(send_renewal_email, user, timeout=settings.EMAIL_TASK_TIMEOUT)
 
     return True
 
@@ -52,12 +52,12 @@ def club_invite_activator(product, payment, user):
 
     # notify invited user
     if friend.moderation_status == User.MODERATION_STATUS_INTRO:
-        async_task(send_invited_email, user, friend)
+        async_task(send_invited_email, user, friend, timeout=settings.EMAIL_TASK_TIMEOUT)
     else:
-        async_task(send_invite_renewed_email, user, friend)
+        async_task(send_invite_renewed_email, user, friend, timeout=settings.EMAIL_TASK_TIMEOUT)
 
     # send notification to author
-    async_task(send_invite_confirmation, user, friend)
+    async_task(send_invite_confirmation, user, friend, timeout=settings.EMAIL_TASK_TIMEOUT)
 
     return club_subscription_activator(product, payment, friend)
 

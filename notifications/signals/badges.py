@@ -14,7 +14,7 @@ def create_or_update_badge(sender, instance, created, **kwargs):
     if not created:
         return  # skip updates
 
-    async_task(async_create_or_update_badge, instance)
+    async_task(async_create_or_update_badge, instance, timeout=settings.EMAIL_TASK_TIMEOUT)
 
 
 def async_create_or_update_badge(user_badge: UserBadge):

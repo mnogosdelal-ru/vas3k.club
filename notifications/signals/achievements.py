@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.db.models.signals import post_save
 from django.dispatch import receiver
 from django.template import loader
@@ -13,7 +14,7 @@ def create_or_update_achievement(sender, instance, created, **kwargs):
     if not created:
         return  # skip updates
 
-    async_task(async_create_or_update_achievement, instance)
+    async_task(async_create_or_update_achievement, instance, timeout=settings.EMAIL_TASK_TIMEOUT)
 
 
 def async_create_or_update_achievement(user_achievement: UserAchievement):
