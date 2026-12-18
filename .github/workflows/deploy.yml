@@ -33,7 +33,9 @@ jobs:
         with:
           ref: club
       - name: Make envfile
-        run: export | grep "secret_" | sed "s/declare -x secret_//" > .env
+        run: |
+          umask 077
+          export | grep "secret_" | sed "s/declare -x secret_//" > .env
         env:
           secret_SECRET_KEY: ${{ secrets.SECRET_KEY }}
           secret_APP_HOST: ${{ secrets.APP_HOST }}
@@ -68,6 +70,14 @@ jobs:
           secret_TELEGRAM_API_BASE_URL: ${{ secrets.TELEGRAM_API_BASE_URL }}
       - run: echo "GITHUB_SHA=$GITHUB_SHA" >> .env
       - run: echo "${{ secrets.PRODUCTION_SSH_KEY }}" > ${{ env.SSH_KEY }} && chmod 600 ${{ env.SSH_KEY }}
-      - run: scp -o StrictHostKeyChecking=no -i ${{ env.SSH_KEY }} .env ${{ secrets.PRODUCTION_SSH_USERNAME }}@${{ secrets.PRODUCTION_SSH_HOST }}:/var/www/club/.env
+      - name: Install production envfile
+        env:
+          PRODUCTION_SSH_USERNAME: ${{ secrets.PRODUCTION_SSH_USERNAME }}
+          PRODUCTION_SSH_HOST: ${{ secrets.PRODUCTION_SSH_HOST }}
+        run: |
+          target="$PRODUCTION_SSH_USERNAME@$PRODUCTION_SSH_HOST"
+          staging="/var/www/club/.env.${GITHUB_RUN_ID}.${GITHUB_RUN_ATTEMPT}"
+          scp -p -o StrictHostKeyChecking=no -i "$SSH_KEY" .env "$target:$staging"
+          ssh -i "$SSH_KEY" "$target" "chmod 600 '$staging' && mv -fT '$staging' /var/www/club/.env"
       - run: scp -o StrictHostKeyChecking=no -i ${{ env.SSH_KEY }} docker-compose.production.yml ${{ secrets.PRODUCTION_SSH_USERNAME }}@${{ secrets.PRODUCTION_SSH_HOST }}:/var/www/club/docker-compose.production.yml
       - run: ssh -i ${{ env.SSH_KEY }} ${{ secrets.PRODUCTION_SSH_USERNAME }}@${{ secrets.PRODUCTION_SSH_HOST }} "cd /var/www/club && docker login ghcr.io -u glader -p ${{ secrets.TOKEN }} && docker pull ghcr.io/glader/mnogosdelal.club:latest && docker compose -f docker-compose.production.yml --env-file=.env up -d && docker system prune --all --force"

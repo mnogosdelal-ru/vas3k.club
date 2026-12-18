@@ -52,8 +52,7 @@ services:
       - club_app
       - postgres
       - redis
-    ports:
-      - "8816:8816"
+    ports: []
     logging:
       driver: "json-file"
       options:
