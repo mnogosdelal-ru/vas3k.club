@@ -17,7 +17,7 @@ jobs:
           ref: club
       - run: docker login ghcr.io -u glader -p ${{ secrets.TOKEN }}
       - run: docker pull ghcr.io/glader/mnogosdelal.club:latest || true
-      - run: docker build -t ghcr.io/glader/mnogosdelal.club:latest -t ghcr.io/glader/mnogosdelal.club:$GITHUB_SHA --cache-from=ghcr.io/glader/mnogosdelal.club:latest .
+      - run: docker build --build-arg MODE=production -t ghcr.io/glader/mnogosdelal.club:latest -t ghcr.io/glader/mnogosdelal.club:$GITHUB_SHA --cache-from=ghcr.io/glader/mnogosdelal.club:latest .
       - run: docker image push ghcr.io/glader/mnogosdelal.club:latest
       - run: docker image push ghcr.io/glader/mnogosdelal.club:$GITHUB_SHA
 
@@ -77,7 +77,23 @@ jobs:
         run: |
           target="$PRODUCTION_SSH_USERNAME@$PRODUCTION_SSH_HOST"
           staging="/var/www/club/.env.${GITHUB_RUN_ID}.${GITHUB_RUN_ATTEMPT}"
+          ssh -o StrictHostKeyChecking=no -i "$SSH_KEY" "$target" 'sh -s' <<'CHECK_DATABASE'
+          set -eu
+          if docker volume inspect club_pgdata >/dev/null 2>&1; then
+              volume=$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/var/lib/postgresql/data"}}{{.Name}}{{end}}{{end}}' club_postgres)
+              version=$(docker exec club_postgres cat /var/lib/postgresql/data/PG_VERSION)
+              if [ "$volume" != club_pgdata16 ] || [ "$version" != 16 ]; then
+                  echo 'Restore the existing database into club_pgdata16 and start PostgreSQL 16 before deploying Django 5.2.' >&2
+                  exit 1
+              fi
+              initialized=$(docker exec -u postgres club_postgres psql -XAt -v ON_ERROR_STOP=1 -U vas3k -d vas3k_club -c 'SELECT EXISTS (SELECT 1 FROM django_migrations)')
+              if [ "$initialized" != t ]; then
+                  echo 'The PostgreSQL 16 database is missing migration history.' >&2
+                  exit 1
+              fi
+          fi
+          CHECK_DATABASE
           scp -p -o StrictHostKeyChecking=no -i "$SSH_KEY" .env "$target:$staging"
           ssh -i "$SSH_KEY" "$target" "chmod 600 '$staging' && mv -fT '$staging' /var/www/club/.env"
       - run: scp -o StrictHostKeyChecking=no -i ${{ env.SSH_KEY }} docker-compose.production.yml ${{ secrets.PRODUCTION_SSH_USERNAME }}@${{ secrets.PRODUCTION_SSH_HOST }}:/var/www/club/docker-compose.production.yml
-      - run: ssh -i ${{ env.SSH_KEY }} ${{ secrets.PRODUCTION_SSH_USERNAME }}@${{ secrets.PRODUCTION_SSH_HOST }} "cd /var/www/club && docker login ghcr.io -u glader -p ${{ secrets.TOKEN }} && docker pull ghcr.io/glader/mnogosdelal.club:latest && docker compose -f docker-compose.production.yml --env-file=.env up -d && docker system prune --all --force"
+      - run: ssh -i ${{ env.SSH_KEY }} ${{ secrets.PRODUCTION_SSH_USERNAME }}@${{ secrets.PRODUCTION_SSH_HOST }} "cd /var/www/club && docker login ghcr.io -u glader -p ${{ secrets.TOKEN }} && docker pull ghcr.io/glader/mnogosdelal.club:latest && docker compose -f docker-compose.production.yml --env-file=.env run --rm --no-deps club_app make docker-migrate && docker compose -f docker-compose.production.yml --env-file=.env up -d && docker system prune --all --force"

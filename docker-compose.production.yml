@@ -73,7 +73,7 @@ services:
         max-size: "100M"
 
   postgres:
-    image: postgres:12
+    image: postgres:16
     container_name: club_postgres
     restart: always
     environment:
@@ -81,7 +81,7 @@ services:
       POSTGRES_PASSWORD: vas3k
       POSTGRES_DB: vas3k_club
     volumes:
-      - pgdata:/var/lib/postgresql/data:rw
+      - pgdata16:/var/lib/postgresql/data:rw
     ports:
       - "127.0.0.1:54333:5432"
 
@@ -94,4 +94,4 @@ services:
 
 
 volumes:
-  pgdata:
+  pgdata16:

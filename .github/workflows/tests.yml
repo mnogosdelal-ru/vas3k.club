@@ -22,7 +22,7 @@ jobs:
       - uses: actions/setup-python@v4
         id: setup-python
         with:
-          python-version: '3.8'
+          python-version: '3.11'
 
       - name: Install requirements
         run: |
@@ -39,7 +39,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:12-alpine
+        image: postgres:16
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
@@ -64,7 +64,7 @@ jobs:
       - uses: actions/setup-python@v4
         id: setup-python
         with:
-          python-version: '3.8'
+          python-version: '3.11'
 
       - uses: actions/setup-node@v3
         with:
@@ -101,9 +101,10 @@ jobs:
         run: |
           python -m venv venv
           . venv/bin/activate
-          pip install --upgrade pip pipenv==2021.5.29
-          pipenv lock --dev --requirements > requirements.txt
-          pip install -r requirements.txt
+          pip install pipenv==2026.14.1
+          pipenv verify
+          pipenv requirements --dev --hash > requirements.txt
+          pip install --require-hashes -r requirements.txt
 
       - name: Run tests
         env:

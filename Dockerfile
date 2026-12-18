@@ -1,13 +1,11 @@
-FROM ubuntu:20.04
-ENV MODE dev
-ENV DEBIAN_FRONTEND=noninteractive
+FROM python:3.11-slim-bookworm
+
+ARG MODE=dev
+ENV MODE=$MODE
 
 RUN apt-get update \
-    && apt-get install --no-install-recommends -yq \
+    && DEBIAN_FRONTEND=noninteractive apt-get install --no-install-recommends -yq \
       build-essential \
-      python3 \
-      python3-dev \
-      python3-pip \
       libpq-dev \
       gdal-bin \
       libgdal-dev \
@@ -18,13 +16,20 @@ RUN apt-get update \
 
 WORKDIR /app
 
+COPY Pipfile Pipfile.lock ./
+RUN python -m venv /opt/pipenv \
+    && /opt/pipenv/bin/pip install --no-cache-dir pipenv==2026.14.1 \
+    && /opt/pipenv/bin/pipenv verify \
+    && if [ "$MODE" = production ]; then \
+         /opt/pipenv/bin/pipenv requirements --hash > /tmp/requirements.txt; \
+       else \
+         /opt/pipenv/bin/pipenv requirements --dev --hash > /tmp/requirements.txt; \
+       fi \
+    && pip install --no-cache-dir --require-hashes -r /tmp/requirements.txt \
+    && rm -rf /opt/pipenv /tmp/requirements.txt
+
 COPY . /app
 COPY etc/crontab /etc/crontab
 RUN chmod 600 /etc/crontab
 
-RUN cd frontend && npm install && npm run build && cd ..
-
-RUN pip3 install pipenv==2021.5.29
-RUN sh -c 'if [ "$MODE" = 'production' ]; then pipenv lock --keep-outdated --requirements > requirements.txt; fi'
-RUN sh -c 'if [ "$MODE" = 'dev' ]; then pipenv lock --dev --requirements > requirements.txt; fi'
-RUN pip3 install -r requirements.txt
+RUN cd frontend && npm ci && npm run build

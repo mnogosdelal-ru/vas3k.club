@@ -43,6 +43,8 @@ Feel free to propose "state of the art" refactorings for UI or backend code if y
 
 This will start the application in development mode on [http://127.0.0.1:8000/](http://127.0.0.1:8000/), as well as other necessary services: postgres database, queue with workers, redis and webpack. 
 
+If you have data from an older local PostgreSQL instance, export it before switching to PostgreSQL 16 and restore it into a new PostgreSQL 16 database.
+
 The first time you start it up, you'll probably need a test account to get right in. Go to [/godmode/dev_login/](http://127.0.0.1:8000/godmode/dev_login/) and it will create an admin account for you (and log you in automatically). To create new test user hit the [/godmode/random_login/](http://127.0.0.1:8000/godmode/random_login/) endpoint.
 
 Auto-reloading for backend and frontend is performed automatically on every code change. If everything is broken and not working (it happens), you can always rebuild the world from scratch using `docker-compose up --build`.
@@ -64,6 +66,8 @@ See [docs/test.md](docs/test.md) for more insights.
 No k8s, no AWS, we ship dockers directly via ssh and it's beautiful!
 
 The entire production configuration is described in the [docker-compose.production.yml](docker-compose.production.yml) file. 
+
+Django 5.2 uses Python 3.11 and PostgreSQL 16 in this deployment. For an existing PostgreSQL 12 production database, rehearse a dump and restore on PostgreSQL 16 first. During cutover, stop application writers, take a fresh backup, and restore it into `club_pgdata16`. Keep `club_pgdata` available for rollback. Start `club_postgres` on PostgreSQL 16 with the restored volume before deploying the Django update. The deploy workflow checks the active volume, PostgreSQL version, and migration history before replacing production configuration.
 
 Then, [Github Actions](.github/workflows/deploy.yml) have to take all the dirty work. They build, test and deploy changes to production on every merge to master (only official maintainers can do it).
 
